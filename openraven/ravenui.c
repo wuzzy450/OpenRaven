@@ -85,6 +85,7 @@ static item_t items[] = {
  {"Input","Mouse aim","mouse",T_CHOICE,1,"0|screen|relative",0,0,0,"screen","Player 1. screen: aim follows the pointer. relative: mouse moves the aim. Left fire, right reload, middle grenade"},
  {"Input","Gamepads start at","pad_start",T_CHOICE,0,"1|2",0,0,0,"1","1: gamepad 1 = player 1, shared with mouse + keyboard. 2: mouse + keyboard play player 1 alone, gamepad 1 = player 2, gamepad 2 = player 3. Not used in online coop"},
  {"Input","Mouse sensitivity","mouse_sens",T_NUM,1,NULL,0.1f,5,0.1f,"1.0","Relative mode: 1.0 = one window width of mouse travel crosses the screen"},
+ {"Input","Light gun border","gun_border",T_CHOICE,1,"off|2%|3%|3.5%|4%|5%",0,0,0,"off","White frame with a black gap inside it, around the picture, for camera light guns (Polymega GC01, Sinden). Covers the picture's edge"},
  {"Overlay","Overlay size","ui_scale",T_CHOICE,1,"0.75|0.9|1.0|1.1|1.25|1.5|2.0",0,0,0,"1.0","Size of this menu. It always shrinks to fit the screen"},
  {"Cabinet","Free play","free_play",T_CHOICE,0,"0|1",0,0,0,"1",NULL},
  {"Cabinet","Players","players",T_CHOICE,0,"2|4",0,0,0,"4","4 = the 4-player cabinet (pads 1-4 = players 1-4), shown on one screen. 2 = the original 2-player cabinet"},
@@ -243,6 +244,11 @@ static void set_volume(const char *pct)
              ">/dev/null 2>&1 &", pct);
     if (system(cmd)) {}
 }
+// Light gun border: white frame, thickness = fraction of the picture's short side, with a black gap of
+// gun_gutter inside it (keeps bright game scenes from merging with the frame). graphics.ini gun_border,
+// or RAVEN_GUN_BORDER="thickness,gap" (fractions, e.g. 0.035,0.03) from a light gun launcher, which wins.
+static float gun_border, gun_gutter = 0.03f;
+static int gun_border_env = -1;
 static void apply_live(item_t *it)
 {
     const char *k = it->key;
@@ -252,6 +258,7 @@ static void apply_live(item_t *it)
     else if (!strcmp(k, "stick_speed")) { float *p = dlsym(RTLD_DEFAULT, "rio2pad_stick_speed"); if (p) *p = strtof(it->val, NULL); }
     else if (!strcmp(k, "mouse")) { int *p = dlsym(RTLD_DEFAULT, "rio2pad_mouse_mode"); if (p) *p = !strcmp(it->val, "relative") ? 2 : !strcmp(it->val, "0") ? 0 : 1; }
     else if (!strcmp(k, "mouse_sens")) { float *p = dlsym(RTLD_DEFAULT, "rio2pad_mouse_sens"); if (p) *p = strtof(it->val, NULL); }
+    else if (!strcmp(k, "gun_border")) { if (gun_border_env != 1) gun_border = strtof(it->val, NULL) / 100.0f; }   // "off" reads as 0
     else if (!strcmp(k, "ui_scale")) { ui_user_scale = strtof(it->val, NULL); if (ui_user_scale < 0.5f) ui_user_scale = 0.5f; }
     else ravengfx_set(k, it->val);   // engine keys read every frame (bloomscale, glowscale)
 }
@@ -819,16 +826,42 @@ static void draw_image(int sw, int sh, int x, int y, float scale)
     glBindFramebuffer_(0x8CA9, fbo0);
 }
 
+// One solid ring of thickness t (pixels) along the edge of the sw x sh picture: four strips, each one
+// row (or column) of pixels drawn t times larger; what hangs over the far end is clipped by the viewport.
+static void draw_ring(int sw, int sh, int t, uint32_t rgba)
+{
+    if (t <= 0) return;
+    canvas(sw / t + 1, 1); fill(0, 0, pw, ph, rgba);
+    draw_image(sw, sh, 0, 0, (float)t); draw_image(sw, sh, 0, sh - t, (float)t);   // top, bottom
+    canvas(1, sh / t + 1); fill(0, 0, pw, ph, rgba);
+    draw_image(sw, sh, 0, 0, (float)t); draw_image(sw, sh, sw - t, 0, (float)t);   // left, right
+}
+
 void ravengfx_overlay_draw(int sw, int sh)
 {
     if (sw <= 0 || sh <= 0) return;
+    if (gun_border_env < 0) {
+        const char *e = getenv("RAVEN_GUN_BORDER"); float b = 0, g = -1;
+        gun_border_env = e && *e && sscanf(e, "%f,%f", &b, &g) >= 1;
+        if (gun_border_env) {
+            gun_border = b > 0 && b < 0.25f ? b : 0;
+            if (g >= 0 && g < 0.25f) gun_gutter = g;
+            fprintf(stderr, "[ravenui] light gun border %.3f, gap %.3f (RAVEN_GUN_BORDER)\n", gun_border, gun_gutter);
+        }
+    }
     static const char *(*notice)(void); static int looked;   // coopnet.c (rio2pad.so): desync, a PC gone
     if (!looked) { looked = 1; notice = (const char *(*)(void))dlsym(RTLD_DEFAULT, "coopnet_notice"); }
     const char *cn = notice ? notice() : NULL;
-    if (!ui_open && !show_fps && !cn) return;
+    if (!ui_open && !show_fps && !cn && gun_border <= 0) return;
     if (gl_ok < 0) gl_ok = gl_init();
     if (!gl_ok) return;
     pthread_mutex_lock(&ui_lock);
+    if (gun_border > 0) {   // light gun frame: under the menu and the FPS counter
+        int m = sw < sh ? sw : sh, t = (int)(gun_border * m + 0.5f), g = (int)(gun_gutter * m + 0.5f);
+        if (t < 2) t = 2;
+        if (g > 0) draw_ring(sw, sh, t + g, RGBA(0, 0, 0, 255));
+        draw_ring(sw, sh, t, RGBA(255, 255, 255, 255));
+    }
     // Size: 1 layout unit = 1 px on a 1080p screen, times the "Overlay size" setting, but always
     // small enough to fit the screen.
     float base = fminf(sw / 1920.0f, sh / 1080.0f) * ui_user_scale, fit = fminf(0.96f * sw / PW, 0.96f * sh / PH);

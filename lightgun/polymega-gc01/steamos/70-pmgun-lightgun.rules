@@ -1,0 +1,16 @@
+# Polymega GC01 light gun on SteamOS: let the logged-in user use it without root.
+# Installed by steamos/setup-steamos.sh to /etc/udev/rules.d/ (the name must sort before
+# 73-seat-late.rules for the "uaccess" tag to take effect).
+# Unlike linux/70-pmgun-lightgun.rules this one does not open /dev/uinput: with Open Raven's gun
+# feed the driver sends nothing to the system's input devices.
+
+# The gun's serial port (FTDI FT231X, USB 0403:6015): trigger, buttons and stick.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6015", TAG+="uaccess"
+
+# Hand received bytes over after 1 ms instead of the driver's default 16 ms (lower trigger lag).
+# A setting of the Linux driver, not of the gun. 0403:6015 is the chip maker's general id for the
+# FT-X family, so another device built on that chip gets the same two rules.
+ACTION=="add", SUBSYSTEM=="usb-serial", DRIVER=="ftdi_sio", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6015", ATTR{latency_timer}="1"
+
+# The gun's camera (USB 16d0:1097). Cameras are normally user-accessible already.
+SUBSYSTEM=="video4linux", ATTRS{idVendor}=="16d0", ATTRS{idProduct}=="1097", TAG+="uaccess"

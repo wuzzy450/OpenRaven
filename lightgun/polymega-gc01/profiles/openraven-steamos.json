@@ -1,0 +1,18 @@
+{
+  "name": "Open Raven (SteamOS gun feed)",
+  "notes": "For steamos/gc01-openraven.sh: the driver writes Open Raven's gun feed (RIO2PAD_GUNFEED) instead of moving the system pointer, and the game draws the white frame itself (RAVEN_GUN_BORDER). Mouse buttons here mean Open Raven's mouse mapping (left fire, right reload, middle grenade); key:enter = start, key:5 = coin. The stick has no use in the feed. Border and gap match profiles/openraven.json, the settings proven with the gun on Windows.",
+  "window": null,
+  "aspect": "full",
+  "border": {"color": "white", "thickness": 0.035, "gutter": 0.03, "blackout": false},
+  "buttons": {
+    "trigger": "mouse:left",
+    "b1": "mouse:right",
+    "b2": "mouse:middle",
+    "b3": "key:enter",
+    "b4": "key:5",
+    "stick": "none"
+  },
+  "stick": {"up": "none", "down": "none", "left": "none", "right": "none", "threshold": 0.7},
+  "offscreen": {"trigger": "mouse:right", "margin": 0.0, "hold_ms": 150, "dropout_ms": 500, "edge_zone": 0.10, "pointer": "hold"},
+  "pause_combo": ["b3", "b4"]
+}

@@ -15,6 +15,7 @@
 //        RIO2PAD_COIN=a,b,..  switch ids for player 1..4 coin (default: see g_coin_ids)
 //        RIO2PAD_AUTOSTART=1  pulse P1 START every other second (testing)
 //        RIO2PAD_CABTYPE=n    cabinet type to report (default 8 = 2-player IR guns; 3 = 4-player, needs 2 RIO2 boards)
+//        RIO2PAD_GUNFEED=file light gun feed: a camera light gun driver writes one player's aim and buttons here
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <errno.h>
@@ -60,6 +61,7 @@ struct pad {
     volatile int axis[8];
     volatile long long coin_t;   // ms timestamp of the last Y press (coin pulse start)
     int sony;                    // PlayStation pad (hid-playstation / hid-sony): other button numbers
+    int used;                    // a button or trigger was pressed since it was opened (light gun: slot claiming)
 };
 static struct pad g_pads[MAX_PADS] = {{-1}, {-1}, {-1}, {-1}};
 
@@ -135,7 +137,14 @@ static void gun_report(int id, int level, unsigned char *f)
 }
 
 // A coin mech gives one short pulse per coin; the game counts every poll that sees it closed.
-static int coin_pulse(int p) { return g_pads[p].fd != -1 && now_ms() - g_pads[p].coin_t < 60; }
+// Light gun feed state (RIO2PAD_GUNFEED, see poll_gunfeed)
+enum { GF_FIRE = 1, GF_RELOAD = 2, GF_GRENADE = 4, GF_START = 8, GF_COIN = 16 };
+#define GUNFEED_MAGIC 0x4e555247u   /* the bytes "GRUN" read as a little-endian u32 */
+static volatile int g_gun_p = -1;        // player index the gun feeds; -1 = no gun live
+static volatile unsigned g_gun_btn;
+static volatile long long g_gun_coin_t = -1000;
+static volatile int g_pad_last = -1;     // player whose gamepad pressed something last
+static int coin_pulse(int p) { return (g_pads[p].fd != -1 && now_ms() - g_pads[p].coin_t < 60) || (p == g_gun_p && now_ms() - g_gun_coin_t < 60); }
 
 static float g_aim[MAX_PADS][2];   // per-player aim point, 0..1 across the screen (0,0 = top-left)
 int rio2pad_aim_mode;               // exported: the overlay (ravenui.c) changes it live
@@ -147,6 +156,24 @@ int rio2pad_mouse_mode = 1;
 float rio2pad_mouse_sens = 1.0f;
 static int g_mouse_owns;           // mouse moved last: it has player 1's aim
 static volatile int g_mouse_btn[3]; // left fire, middle grenade, right reload
+
+// ---- light gun feed (RIO2PAD_GUNFEED=file) ----
+// A camera light gun driver (lightgun/polymega-gc01 with --feed) writes one player's aim and buttons into
+// a small file, normally on a tmpfs (/run/user/<uid>/...), read by the pad thread every few ms. 32 bytes,
+// little endian: u32 magic (the bytes "GRUN"), u32 seq, i32 player (1..4), u32 flags (1 = aim valid), f32 x, f32 y
+// (0..1 across the picture as shown, 0,0 = top-left), u32 buttons (1 fire, 2 reload, 4 grenade, 8 start,
+// 16 coin), u32 seq again (a torn read has seq != seq again and is skipped). The driver bumps seq at least
+// 50 times a second; after 500 ms without a change the gun is dropped and its buttons released.
+// While a gun is live the mouse aims for the player whose gamepad was used last (player 2 until then),
+// not for the gun's player, so a second player can aim with a pad's gyro set to mouse in Steam Input.
+static int gun_btn(int p, unsigned b) { return p == g_gun_p && (g_gun_btn & b); }
+static int mouse_player(void)            // 0 = player 1 (always, unless a light gun is live)
+{
+    int g = g_gun_p, p = g_pad_last;
+    if (g < 0) return 0;
+    if (p >= 0 && p != g) return p;
+    return g == 1 ? 0 : 1;
+}
 
 // Always report the guns as present (aim stays centred until that player's pad moves it), so the
 // game never shows "gun missing" while a wireless pad is asleep.
@@ -216,7 +243,7 @@ static int boot_start_pulse(void)
 static int start_pressed(int p)
 {
     if (p == 0 && g_autostart && (time(NULL) & 1) && !(g_probe_n && time(NULL) >= g_probe_t0)) return 1;
-    return btn(p, PAD_START) || (p == 0 && (g_kb & KB_START1)) || (p == 1 && (g_kb & KB_START2));
+    return btn(p, PAD_START) || (p == 0 && (g_kb & KB_START1)) || (p == 1 && (g_kb & KB_START2)) || gun_btn(p, GF_START);
 }
 
 // RT: xpad reports it as axis 5 (-32767 released .. 32767 full); some modes give button 9/11 instead.
@@ -264,9 +291,9 @@ static struct coop_in g_ci;
 static FILE *g_coop_f;
 static const char REC_MAGIC[8] = "RVREC01";
 
-static int live_trig(int p)   { return (g_pads[p].fd != -1 && (!g_pads_muted || g_pads[p].fd == -3) && g_pads[p].axis[5] > 0) || (p == 0 && (g_mouse_btn[0] || (g_kb & KB_FIRE))); }
-static int live_reload(int p) { return btn(p, PAD_RB) || (p == 0 && (g_mouse_btn[2] || (g_kb & KB_RELOAD))); }
-static int live_gren(int p)   { return (g_pads[p].fd != -1 && (!g_pads_muted || g_pads[p].fd == -3) && g_pads[p].axis[2] > 0) || (p == 0 && (g_mouse_btn[1] || (g_kb & KB_GRENADE))); }
+static int live_trig(int p)   { return (g_pads[p].fd != -1 && (!g_pads_muted || g_pads[p].fd == -3) && g_pads[p].axis[5] > 0) || (p == mouse_player() && g_mouse_btn[0]) || (p == 0 && (g_kb & KB_FIRE)) || gun_btn(p, GF_FIRE); }
+static int live_reload(int p) { return btn(p, PAD_RB) || (p == mouse_player() && g_mouse_btn[2]) || (p == 0 && (g_kb & KB_RELOAD)) || gun_btn(p, GF_RELOAD); }
+static int live_gren(int p)   { return (g_pads[p].fd != -1 && (!g_pads_muted || g_pads[p].fd == -3) && g_pads[p].axis[2] > 0) || (p == mouse_player() && g_mouse_btn[1]) || (p == 0 && (g_kb & KB_GRENADE)) || gun_btn(p, GF_GRENADE); }
 
 static void coop_sample_live(struct coop_in *c)
 {
@@ -476,6 +503,45 @@ static void poll_browser(void)
     }
 }
 
+// Light gun feed: read the driver's file (see RIO2PAD_GUNFEED above). Called from update_aim.
+static void poll_gunfeed(void)
+{
+    static const char *path; static int fd = -2; static unsigned last_seq; static long long last_change = -100000, last_open = -100000;
+    if (fd == -2) { path = getenv("RIO2PAD_GUNFEED"); fd = -1; if (path && *path) fprintf(stderr, "[rio2pad] light gun feed: %s\n", path); }
+    if (!path || !*path) return;
+    long long t = now_ms();
+    if (fd < 0 && t - last_open >= 1000) { last_open = t; fd = open(path, O_RDONLY | O_CLOEXEC); }
+    if (fd >= 0) {
+        struct { uint32_t magic, seq; int32_t player; uint32_t flags; float x, y; uint32_t buttons, seq2; } f;
+        if (pread(fd, &f, sizeof f, 0) == (ssize_t)sizeof f && f.magic == GUNFEED_MAGIC && f.seq == f.seq2) {
+            if (f.seq != last_seq) { last_seq = f.seq; last_change = t; }
+            if (t - last_change < 500 && f.player >= 1 && f.player <= MAX_PADS) {
+                int p = f.player - 1;
+                if (g_gun_p != p) fprintf(stderr, "[rio2pad] light gun live: player %d (mouse now aims for the last-used gamepad's player)\n", p + 1);
+                if ((f.buttons & GF_COIN) && !(g_gun_btn & GF_COIN)) g_gun_coin_t = t;
+                if (g_debug && f.buttons != g_gun_btn) fprintf(stderr, "[rio2pad] gun buttons 0x%x\n", f.buttons);
+                g_gun_btn = f.buttons;
+                g_gun_p = p;
+                if ((f.flags & 1) && f.x == f.x && f.y == f.y) {   // (not NaN)
+                    float ax = f.x, ay = f.y;   // the picture as shown: map like the mouse (hybrid 4P views)
+                    if (RAVEN_VIEW == 1) ax *= 0.5f;
+                    else if (RAVEN_VIEW == 4 && GFX_RES_H > 0) {
+                        float band = (float)GFX_RES_W * 9.0f / 32.0f / GFX_RES_H;
+                        if (band < 1) ay = (ay - (1 - band) / 2) / band;
+                    }
+                    g_aim[p][0] = ax < 0 ? 0 : ax > 1 ? 1 : ax;
+                    g_aim[p][1] = ay < 0 ? 0 : ay > 1 ? 1 : ay;
+                }
+                return;
+            }
+        }
+        if (t - last_change >= 500) { close(fd); fd = -1; }   // driver gone or restarted: look again in a second
+    }
+    if (g_gun_p >= 0) fprintf(stderr, "[rio2pad] light gun feed stopped: player %d released, mouse back on player 1\n", g_gun_p + 1);
+    g_gun_p = -1;
+    g_gun_btn = 0;
+}
+
 // Called from the pad thread every ~4 ms: integrate the left stick into the aim point.
 static void update_aim(void)
 {
@@ -506,7 +572,9 @@ static void update_aim(void)
             fclose(sf);
         }
     }
+    poll_gunfeed();
     for (int p = 0; p < MAX_PADS; p++) {
+        if (p == g_gun_p) continue;   // light gun: aim comes from the feed only
         if (g_remote_aim[p][0] >= 0) {   // browser player: aims where their mouse is (or their pad moved it)
             // the browser gets the picture as shown, so map it like the local mouse (hybrid 4P views)
             float ax = g_remote_aim[p][0], ay = g_remote_aim[p][1];
@@ -523,7 +591,7 @@ static void update_aim(void)
         float sx = g_pads[p].axis[3] / 32767.0f, sy = g_pads[p].axis[4] / 32767.0f;   // right stick (or left stick if larger)
         float lx = g_pads[p].axis[0] / 32767.0f, ly = g_pads[p].axis[1] / 32767.0f;
         if (lx * lx + ly * ly > sx * sx + sy * sy) { sx = lx; sy = ly; }
-        if (p == 0 && g_mouse_owns) {           // mouse keeps P1's aim until a stick is pushed
+        if (p == mouse_player() && g_mouse_owns) {   // mouse keeps its player's aim (P1) until a stick is pushed
             if (sx * sx + sy * sy < 0.3f * 0.3f) continue;
             g_mouse_owns = 0;
         }
@@ -658,9 +726,12 @@ static void scan_pads(void)
             if (fd < 0) continue;
             ioctl(fd, JSIOCGNAME(sizeof name), name);
             if (strcasestr(name, "mouse")) { close(fd); continue; }
+            // gyro/accelerometer nodes of a pad (e.g. "Steam Controller Motion Sensors") are not pads
+            if (strcasestr(name, "motion sensors") || strcasestr(name, "accelerometer")) { close(fd); continue; }
             memset((void *)g_pads[slot].btn, 0, sizeof g_pads[slot].btn);
             memset((void *)g_pads[slot].axis, 0, sizeof g_pads[slot].axis);
             snprintf(g_pads[slot].path, sizeof g_pads[slot].path, "%s", path);
+            g_pads[slot].used = 0;
             // DualShock 4 / DualSense: "Sony ... Wireless Controller", "DualSense Wireless Controller"
             g_pads[slot].sony = strcasestr(name, "sony") || strcasestr(name, "dualsense") || strcasestr(name, "dualshock") ||
                                 (strcasestr(name, "wireless controller") && !strcasestr(name, "xbox"));
@@ -749,6 +820,9 @@ static void poll_mouse(void)
     XID_ w; int rev;
     X.focus(X.dpy, &w, &rev);
     if (w <= 1 /*None, PointerRoot*/ || !x_ours(w)) { have_last = 0; return; }
+    int mp = mouse_player();   // player 1, or with a light gun live the last-used gamepad's player
+    static int last_mp;
+    if (mp != last_mp) { last_mp = mp; g_mouse_owns = 0; have_last = 0; }
     XID_ root, child; int rx, ry, wx, wy, gx, gy; unsigned mask, ww, wh, bw, dep;
     if (!X.geom(X.dpy, w, &root, &gx, &gy, &ww, &wh, &bw, &dep) || !ww || !wh) return;
     if (!X.query(X.dpy, w, &root, &child, &rx, &ry, &wx, &wy, &mask)) { have_last = 0; return; }   // other screen
@@ -767,19 +841,19 @@ static void poll_mouse(void)
                 float band = (float)GFX_RES_W * 9.0f / 32.0f / GFX_RES_H;
                 if (band < 1) ay = (ay - (1 - band) / 2) / band;
             }
-            g_aim[0][0] = ax < 0 ? 0 : ax > 1 ? 1 : ax;
-            g_aim[0][1] = ay < 0 ? 0 : ay > 1 ? 1 : ay;
+            g_aim[mp][0] = ax < 0 ? 0 : ax > 1 ? 1 : ax;
+            g_aim[mp][1] = ay < 0 ? 0 : ay > 1 ? 1 : ay;
         }
         lx = wx; ly = wy; have_last = 1;
     } else {
         int mx = ww / 2, my = wh / 2;
         if (have_last && (wx != mx || wy != my)) {
             g_mouse_owns = 1;
-            g_aim[0][0] += (float)(wx - mx) / ww * rio2pad_mouse_sens;
-            g_aim[0][1] += (float)(wy - my) / wh * rio2pad_mouse_sens;
+            g_aim[mp][0] += (float)(wx - mx) / ww * rio2pad_mouse_sens;
+            g_aim[mp][1] += (float)(wy - my) / wh * rio2pad_mouse_sens;
             for (int k = 0; k < 2; k++) {
-                if (g_aim[0][k] < 0) g_aim[0][k] = 0;
-                if (g_aim[0][k] > 1) g_aim[0][k] = 1;
+                if (g_aim[mp][k] < 0) g_aim[mp][k] = 0;
+                if (g_aim[mp][k] > 1) g_aim[mp][k] = 1;
             }
         }
         X.warp(X.dpy, 0, w, 0, 0, 0, 0, mx, my);
@@ -823,8 +897,8 @@ static void poll_keys(void)
     static long long last;
     long long t = now_ms(); float dt = last ? (t - last) / 1000.0f : 0; last = t;
     if (dt > 0.1f) dt = 0.1f;
-    if (kb & (KB_LEFT | KB_RIGHT | KB_UP | KB_DOWN)) {
-        g_mouse_owns = 1;
+    if ((kb & (KB_LEFT | KB_RIGHT | KB_UP | KB_DOWN)) && g_gun_p != 0) {
+        if (mouse_player() == 0) g_mouse_owns = 1;
         if (kb & KB_LEFT) g_aim[0][0] -= dt;
         if (kb & KB_RIGHT) g_aim[0][0] += dt;
         if (kb & KB_UP) g_aim[0][1] -= dt;
@@ -842,6 +916,25 @@ static void dump_swlog(void)
     fprintf(f, "start %d %d %d %d test %d %d %d\n", G_START_IDS[0], G_START_IDS[1], G_START_IDS[2],
             G_START_IDS[3], G_TEST_IDS[0], G_TEST_IDS[1], G_TEST_IDS[2]);
     fclose(f);
+}
+
+// Light gun live: the gun has player 1 and pads start at player 2, but with a Steam Deck docked its own
+// controls are pad 1 (player 2) and an extra controller only gets player 3, which a 2-player cabinet lacks.
+// So a pad that is used takes the lowest player slot whose pad has never been used (or is empty).
+static void claim_slots(void)
+{
+    if (g_gun_p < 0) return;
+    for (int p = MAX_PADS - 1; p > 0; p--) {
+        if (g_pads[p].fd < 0 || !g_pads[p].used) continue;
+        for (int q = pad_first(); q < p; q++) {
+            if (q == g_gun_p || (g_pads[q].fd >= 0 && g_pads[q].used) || g_pads[q].fd < -1) continue;
+            struct pad t = g_pads[q]; g_pads[q] = g_pads[p]; g_pads[p] = t;
+            fprintf(stderr, "[rio2pad] light gun: %s (used) is now player %d; %s player %d\n", g_pads[q].path, q + 1,
+                    g_pads[p].fd >= 0 ? g_pads[p].path : "empty slot", p + 1);
+            if (g_pad_last == p) g_pad_last = q;
+            break;
+        }
+    }
 }
 
 static void *pad_thread(void *arg)
@@ -901,12 +994,15 @@ static void *pad_thread(void *arg)
                     if (getenv("RIO2PAD_FREEPLAY") && !atoi(getenv("RIO2PAD_FREEPLAY")) && e.number == PAD_Y && e.value && !pd->btn[PAD_Y] && !(e.type & JS_EVENT_INIT))
                         pd->coin_t = now_ms();
                     pd->btn[e.number] = e.value;
+                    if (e.value && !(e.type & JS_EVENT_INIT)) { g_pad_last = map[i]; pd->used = 1; }
                     if (g_debug) fprintf(stderr, "[rio2pad] P%d button %d = %d\n", map[i] + 1, e.number, e.value);
                 } else if (type == JS_EVENT_AXIS && e.number < 8) {
                     pd->axis[e.number] = e.value;
+                    if ((e.number == 2 || e.number == 5) && e.value > 0 && !(e.type & JS_EVENT_INIT)) { g_pad_last = map[i]; pd->used = 1; }
                 }
             }
         }
+        claim_slots();
     }
     return NULL;
 }

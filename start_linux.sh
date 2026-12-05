@@ -338,4 +338,11 @@ if [ $# -gt 0 ]; then
   fi
 fi
 
+# Polymega GC01 light gun (lightgun/polymega-gc01/steamos): when it is plugged in and set up, calibrate it and
+# play with it as player 1. Otherwise - or if anything on the gun side fails - nothing changes.
+# OPENRAVEN_GC01=0 turns it off.
+GC01="$ROOT/lightgun/polymega-gc01/steamos/gc01-openraven.sh"
+if [ -f "$GC01" ] && bash "$GC01" detect 2>/dev/null; then
+  exec "${STEAM_WRAP[@]}" bash "$GC01" play "${1:--}" -- "$ROOT/openraven/play_halo.sh"
+fi
 exec "${STEAM_WRAP[@]}" "$ROOT/openraven/play_halo.sh" "$@"

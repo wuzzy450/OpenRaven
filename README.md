@@ -116,6 +116,12 @@ move it and gives it back when you push a stick. In the F1 menu (Input), **Mouse
 `screen` (the crosshair follows the pointer, like the cabinet's light gun; the default), `relative`
 (the mouse pushes the crosshair, with **Mouse sensitivity**) or off.
 
+### Light guns
+
+**Polymega GC01 (Windows):** the light gun made for the Polymega console can be used to play on a PC with the helper in [`lightgun/polymega-gc01/`](lightgun/polymega-gc01/README.md). It reads the gun over USB, moves the mouse pointer to where the gun is aimed, and sends the trigger and buttons as the mouse and keyboard controls above, so the default **Mouse aim** = `screen` is all the game needs. Set-up and launch are one double-click each (`setup_gc01.bat`, then `play_with_gc01.bat`). One gun, player 1. Tested with v1.1.4 on Windows 11; contributed by ChaoticSPARTAN1.
+
+**Polymega GC01 (SteamOS / Linux):** with the gun plugged in and set up once (`lightgun/polymega-gc01/steamos/setup-steamos.sh`), `start_linux.sh` calibrates it and starts the game with the gun as player 1; without it, nothing changes. Here the game draws the white frame itself (F1 > Input > **Light gun border**, or `RAVEN_GUN_BORDER`) and the helper hands the gun to the game directly (`RIO2PAD_GUNFEED`) instead of moving the mouse, so it works in Steam Gaming Mode too and the mouse stays free for player 2 (a pad's gyro set to mouse in Steam Input). Details: [`lightgun/polymega-gc01/steamos/README.md`](lightgun/polymega-gc01/steamos/README.md).
+
 ---
 
 ## Online coop
