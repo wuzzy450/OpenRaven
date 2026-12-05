@@ -116,6 +116,10 @@ move it and gives it back when you push a stick. In the F1 menu (Input), **Mouse
 `screen` (the crosshair follows the pointer, like the cabinet's light gun; the default), `relative`
 (the mouse pushes the crosshair, with **Mouse sensitivity**) or off.
 
+### Light guns
+
+**Polymega GC01 (Windows):** the light gun made for the Polymega console can be used to play on a PC with the helper in [`lightgun/polymega-gc01/`](lightgun/polymega-gc01/README.md). It reads the gun over USB, moves the mouse pointer to where the gun is aimed, and sends the trigger and buttons as the mouse and keyboard controls above, so the default **Mouse aim** = `screen` is all the game needs. Set-up and launch are one double-click each (`setup_gc01.bat`, then `play_with_gc01.bat`). One gun, player 1. Tested with v1.1.4 on Windows 11; contributed by ChaoticSPARTAN1.
+
 ---
 
 ## Online coop

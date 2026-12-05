@@ -1,0 +1,3 @@
+# Installed into .venv by setup_gc01.bat. Tested with numpy 2.4.4 and opencv-python 4.13.0.
+numpy
+opencv-python
