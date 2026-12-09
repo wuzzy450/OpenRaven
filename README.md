@@ -6,15 +6,14 @@
 
 ▶ [Watch Mission 1 running on PC](https://youtu.be/pZ166zhaEjs) · 💬 [Discord](https://discord.gg/nuvpXycag8) for help and updates · ☕ [Support on Ko-fi](https://ko-fi.com/wuzzy450)
 
-> 🎛️ **v1.1.4:** quality presets (Steam Deck / Low / Medium / Max, the Deck one picked automatically on SteamOS), **Quit** and **Restart** buttons in the F1 menu, updates no longer reset your settings, and a quieter default volume on Windows (Volume boost 100%, was 300%; raise it in F1 → Audio & Input). See [Settings menu](#settings-menu-f1). *Still needs testing: if anything breaks, [v1.1.3](https://github.com/wuzzy450/OpenRaven/releases/tag/v1.1.3) is still available.*
+> 🆕 **New in v1.1.5**
+> - **4-player aim fixed:** shots no longer land left of the crosshair with the Deck, Low or Medium preset.
+> - **Invert Y**, set per player: F1 → Input → *Invert Y*.
+> - **Stick aim:** up/down now moves as fast as left/right.
+> - **Browser stream resolution:** 720p by default, up to 4K, shaped to your screen.
+> - **HDR** looks a bit punchier by default (paper white 150 nits).
 >
-> 🐧 **v1.1.3 – Steam Deck & portable Linux:** no sudo or internet needed when you already have the tools (never installs anything on SteamOS), Steam Deck sound and 1280x800 fixed, and updates no longer need your game archive. See [Linux](#linux).
->
-> 🔧 **v1.1.2 Hotfix 2:** on Windows, `start_windows.bat` now works straight from the unzipped OpenRaven folder (v1.1.0 and v1.1.1 looked for the game one folder too high).
->
-> 🔧 **v1.1.1 Hotfix:** one player on mouse and keyboard, another on a controller, on the same PC: F1 → Input → **Gamepads start at** → `2`. See [Controls](#controls).
->
-> 🆕 **v1.1.0 – The Online Coop Update!** Play together over the internet or your home network (up to 4 PCs, Windows and Linux mixed), let friends join from just a web browser, and play the full 4-player cabinet on one screen. See [Online coop](#online-coop) below.
+> Older changes are in the [release notes](https://github.com/wuzzy450/OpenRaven/releases).
 
 *Halo: Fireteam Raven* (Raw Thrills / Play Mechanix / 343 Industries, 2018) is a four-player arcade rail shooter that only ever ran on arcade cabinets. OpenRaven runs the original v3.11 cabinet game on a normal PC with a controller or keyboard, in any resolution, with modern graphics options on top.
 
@@ -24,24 +23,29 @@
 
 ## What you get
 
-- **One-click setup.** Point it at your game archives once, and it unpacks everything and starts the game. After that it starts straight away.
-- **Native on Windows.** Runs the game directly on your graphics driver. No WSL, no virtual machine, no emulator.
-- **Online coop (new in v1.1.0).** Up to 4 PCs play one game together, over the internet or at home. Windows and Linux PCs can play in the same game. Automatic port forwarding (UPnP).
-- **Browser stream (new in v1.1.0).** Only you need the game: up to 3 friends open a link in their web browser, see and hear the game live, and play as players 2–4 with mouse, keyboard or controller.
-- **The 4-player cabinet (new in v1.1.0).** All 4 player spots on one screen, with a "hybrid" picture: menus as on the cabinet, missions filling your whole screen. The original 2-player cabinet is one setting away.
-- **Controllers and keyboard.** Up to 4 controllers (one per player): Xbox-style and PlayStation (DualShock 4 / DualSense), plus mouse and keyboard.
-- **Arcade quirks handled.** Free Play on, boot checks and gun calibration skipped, straight to the title screen in about 10 seconds. Muted cabinet audio fixed.
-- **Any screen.** Any resolution and aspect ratio (16:9, 16:10, 21:9, 32:9, 4:3) with the correct proportions, and adjustable field of view.
-- **Better graphics than the cabinet.** Up to 16x texture filtering, 8192 shadow maps with 4 cascades, full-resolution reflections and SSAO.
-- **AMD FSR 2**, as anti-aliasing at native resolution or as an upscaler for slower GPUs.
-- **Frame generation** (2x / 3x / 4x). Only fills refresh slots your screen can show, so it never lowers the game's own frame rate.
-- **Native HDR10 on Windows and Linux**: the game's own highlights (fire, sun, muzzle flashes) are kept in 16-bit float instead of being cut off at white, up to your screen's peak brightness. Display resolution, refresh rate, HDR and peak brightness are detected on first launch. On Linux, HDR needs HDR turned on in the desktop (KDE Plasma 6) and `gamescope` installed; the game then runs inside gamescope.
-- **In-game settings menu (F1).** Change everything live while you play.
-- **Neural detail pass.** A small neural network trained on this game that restores texture and face detail (finer armor grit and scratches, sharper faces). Works on Windows and Linux with any Vulkan GPU; it costs about 8 ms per frame at 4K on an RTX 3080. Turn it on in the F1 menu.
+**Easy to start**
+- **One-click setup.** Point it at your game archive once; it unpacks everything and starts the game. After that it starts straight away, in about 10 seconds.
+- **Native on Windows and Linux.** No WSL, virtual machine or emulator. Works on the Steam Deck too.
+- **Arcade quirks handled.** Free Play on, boot checks and gun calibration skipped, cabinet sound fixed.
 
-Frame generation and the neural pass both work with HDR on.
+**Play together**
+- **4 players on one screen.** The full 4-player cabinet, with menus as on the cabinet and missions filling your whole screen. The original 2-player cabinet is one setting away.
+- **Online coop.** Up to 4 PCs in one game over the internet or at home, Windows and Linux mixed, with automatic port forwarding.
+- **Browser stream.** Only you need the game: up to 3 friends open a link in their web browser and play along.
 
-Out of the box it uses maximum quality, native resolution, and FSR 2 as anti-aliasing, at 60 FPS like the arcade machine.
+**Controls**
+- Up to 4 controllers (Xbox-style, DualShock 4, DualSense), plus mouse and keyboard.
+- Invert Y per player, adjustable stick speed and mouse modes.
+
+**Looks better than the cabinet**
+- Any resolution and screen shape (16:9, 16:10, 21:9, 32:9, 4:3) with correct proportions and adjustable field of view.
+- Sharper textures, bigger shadows, full-resolution reflections and ambient occlusion.
+- **AMD FSR 2** as anti-aliasing, or as an upscaler for slower graphics cards.
+- **Frame generation** (2x / 3x / 4x) that never lowers the game's own frame rate.
+- **Native HDR10**: fire, sun and muzzle flashes go above normal white, up to your screen's peak brightness. Detected on first launch.
+- **Neural detail** (optional): a small network trained on this game restores texture and face detail. Heavy at 4K (about 8 ms per frame on an RTX 3080), so it's off by default.
+
+**Everything in one menu:** press **F1** in game to change settings while you play. Quality presets (Max, Medium, Low, Steam Deck) set it all in one go.
 
 ---
 
@@ -56,7 +60,7 @@ Out of the box it uses maximum quality, native resolution, and FSR 2 as anti-ali
 3. **First run only:** it looks for your game archive in the OpenRaven folder, the folder above it, Downloads and Desktop. If it can't find it, a window opens so you can pick it. Unpacking takes a few minutes. You can also drag the archive onto `start_windows.bat`.
 4. The game starts fullscreen. Next time, double-clicking `start_windows.bat` starts it straight away.
 
-To quit, press **Alt+F4**. If something goes wrong, share `ravenloader.log` from the OpenRaven folder on the [Discord](https://discord.gg/nuvpXycag8).
+To quit: F1 → **Quit**, or Alt+F4. If something goes wrong, share `ravenloader.log` from the OpenRaven folder on the [Discord](https://discord.gg/nuvpXycag8).
 
 ### Linux
 
@@ -107,14 +111,12 @@ Each controller is one player (controller 1 = player 1, and so on).
 | Insert coin *(not needed with Free Play)* | Y | 5 (player 2: 6) |
 | Settings menu | – | **F1** |
 
-The mouse and keyboard play as player 1, next to controller 1. **One player on mouse and keyboard, another on a
-controller?** In the F1 menu (Input), set **Gamepads start at** to `2`: the mouse and keyboard then play player 1
-alone, controller 1 is player 2, controller 2 is player 3, and so on. (If the controller also moves
-player 1's crosshair, Steam Input's desktop layout is moving your mouse pointer with the stick: close Steam or turn
-Steam Input off for that controller.) The mouse takes over the aim when you
-move it and gives it back when you push a stick. In the F1 menu (Input), **Mouse aim** picks
-`screen` (the crosshair follows the pointer, like the cabinet's light gun; the default), `relative`
-(the mouse pushes the crosshair, with **Mouse sensitivity**) or off.
+**Good to know (all in F1 → Input):**
+- **Mouse + keyboard and a controller on one PC:** by default both drive player 1. Set **Gamepads start at** to `2` and mouse + keyboard become player 1 on their own, controller 1 is player 2, and so on.
+- **Invert Y:** turn it on per player (*Invert Y: player 1–4*). It works right away, no restart.
+- **Mouse aim:** `screen` (default; the crosshair follows the pointer, like the cabinet's light gun), `relative` (the mouse pushes the crosshair, with *Mouse sensitivity*) or off.
+- **Stick speed** sets how fast the stick moves the crosshair.
+- **Controller also moves player 1's crosshair?** Steam Input's desktop layout is moving your mouse pointer with the stick. Close Steam, or turn Steam Input off for that controller.
 
 ---
 
@@ -126,7 +128,7 @@ There are two ways to play with friends. Pick one:
 |---|---|---|
 | Who needs the game? | Every player (each PC runs its own copy) | Only you (the host) |
 | What friends need | OpenRaven + the game, Windows or Linux | Any web browser (PC, laptop) |
-| Picture quality | Full quality on every PC | Video stream (720p), a little delay |
+| Picture quality | Full quality on every PC | Video stream (720p, up to 4K), a little delay |
 | Players | Up to 4 PCs | You + up to 3 browsers |
 | Port to open on the router (internet only) | UDP 27500 | TCP 27600 |
 
@@ -134,7 +136,7 @@ Both work on a home network straight away. Over the internet only the **host** m
 
 ### Online coop, step by step
 
-Every player needs OpenRaven **v1.1.0** and the same v3.11 game set up and running solo first (see [Install and play](#install-and-play)). The host lets in only PCs with the same version, so everyone must update.
+Every player needs the **same OpenRaven release** and the same v3.11 game set up and running solo first (see [Install and play](#install-and-play)). The host lets in only PCs with the same version, so everyone must update.
 
 **The host** (one player, ideally the one with the best internet):
 
@@ -179,7 +181,7 @@ Only the host runs the game; friends just need a browser.
 
 Browser controls: mouse to aim, left click fire, right click reload, middle click or **G** grenade, **Enter** or **1** start/join, **Backspace** back, **F** fullscreen. A controller plugged into the friend's PC works too if their browser allows it.
 
-How many friends can play depends on the cabinet: the 4-player cabinet (the default) gives 3 spots, the 2-player cabinet 1. Extra browsers can still watch. If the picture stutters for a friend, lower **Stream quality** (5000 or 3000). The encoder uses your graphics card (NVIDIA, AMD or Intel) and falls back to the processor.
+How many friends can play depends on the cabinet: the 4-player cabinet (the default) gives 3 spots, the 2-player cabinet 1. Extra browsers can still watch. If the picture stutters for a friend, lower **Stream quality** (5000 or 3000). **Stream resolution** (720p by default, up to 4K) sets the picture size; the F1 menu shows the exact size for your screen shape. Higher needs a faster upload. The encoder uses your graphics card (NVIDIA, AMD or Intel) and falls back to the processor.
 
 ### Ports and the router
 
@@ -200,7 +202,7 @@ The game now starts as the **4-player cabinet**: controllers 1–4 are players 1
 
 For the original **2-player cabinet**: F1 → Cabinet → **Players** `2`, Save, restart.
 
-### Known issues (v1.1.0)
+### Known issues
 
 The game was made for two cabinet screens side by side, and in the 4-player picture some of that still shows:
 
@@ -209,7 +211,6 @@ The game was made for two cabinet screens side by side, and in the 4-player pict
 - **Score screen** at the end of a mission is shown 32:9 with black bars in the 4-player picture (so all 4 player spots fit).
 - Other small doubled or misplaced bits of the screen (HUD pieces, hints) can show up the same way.
 - The Microsoft Studios logo animation at the start of the game is not shown yet (an OpenRaven bug; we want it back in).
-- PlayStation controllers (DualShock 4 / DualSense) are newly added to OpenRaven and not tested yet, on Windows or Linux.
 
 None of these affect the game itself. Fixes are planned for later updates; please report anything else on the [Discord](https://discord.gg/nuvpXycag8).
 
@@ -225,13 +226,15 @@ Press **F1** in game. Use the mouse, or the arrow keys, Tab, Enter (save) and Es
 - **Upscaling:** FSR 2 mode (native, quality, balanced, performance, ultra performance) and sharpness.
 - **Frame generation:** off / 2x / 3x / 4x, interpolate or extrapolate.
 - **Quality:** texture filtering, shadow resolution and cascades, stable shadows, reflections, SSAO, bloom, glow, lens flare.
-- **Audio & Input:** volume, aim mode (cursor or absolute), stick speed.
+- **Audio & Input:** volume, aim mode (cursor or absolute), stick speed, invert Y per player, mouse aim and sensitivity, gamepads start at.
 - **Cabinet:** Free Play, skip boot checks, players (2 or 4) and the 4-player picture.
 - **Coop:** online coop (host / join, address, players, port, input delay, auto port forwarding), status and links, browser stream.
 
 Settings are saved in `openraven/graphics.ini`, made from [`openraven/graphics.default.ini`](openraven/graphics.default.ini) on first launch. Updates never overwrite it. Delete it to start over from the defaults, or empty it for the game's own arcade settings.
 
-**Slow GPU?** Try the *medium* or *low* preset.
+**Slow GPU?** Try the *medium* or *low* preset, and leave Neural detail off.
+
+**HDR looks washed out?** Lower **HDR paper white** (try 100–150), and check your TV/monitor's HDR picture mode and black level.
 
 ---
 
@@ -276,7 +279,8 @@ Prebuilt files are included, so you only need this if you change the code.
 ## Credits
 
 - **Wuzzy450**: creator ([Ko-fi](https://ko-fi.com/wuzzy450) · [Discord](https://discord.gg/nuvpXycag8))
-- **Derp0**: Steam Deck fixes and testing (offline, no-sudo launcher, sound, resolution)
+- **Derp0**: Steam Deck fixes and testing (offline, no-sudo launcher, sound, resolution), 4-player aim report
+- **novasprite** and **therealnapsta**: bug reports and the invert Y idea
 - **AMD FidelityFX FSR 2**, and **JuanDiegoMontoya**'s MIT-licensed OpenGL port of it (`openraven/fsr2/`)
 
 ## License
