@@ -539,7 +539,11 @@ static void update_aim(void)
         if (sy > -dz && sy < dz) sy = 0;
         float speed = rio2pad_stick_speed;                   // screen widths per second at full tilt
         g_aim[p][0] += sx * (sx < 0 ? -sx : sx) * speed * dt;
-        g_aim[p][1] += sy * (sy < 0 ? -sy : sy) * speed * dt;
+        // Same on-screen speed both ways: the aim is 0..1 of each side, so Y moves the screen-width
+        // fraction scaled by width/height (was 56% of the X speed on 16:9).
+        float asp = GFX_RES_H > 0 ? (float)GFX_RES_W / GFX_RES_H : 16.0f / 9;
+        asp = asp < 1 ? 1 : asp > 4 ? 4 : asp;
+        g_aim[p][1] += sy * (sy < 0 ? -sy : sy) * speed * asp * dt;
         for (int k = 0; k < 2; k++) {
             if (g_aim[p][k] < 0) g_aim[p][k] = 0;
             if (g_aim[p][k] > 1) g_aim[p][k] = 1;
