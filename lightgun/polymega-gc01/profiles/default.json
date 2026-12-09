@@ -1,0 +1,17 @@
+{
+  "name": "default (mouse light gun)",
+  "notes": "Trigger = left mouse button, side button 1 = right, side button 2 = middle. Works with anything that can be aimed with the mouse pointer. Side buttons are numbered in the order they were first pressed during the protocol capture; change the mapping to suit your hand.",
+  "aspect": "full",
+  "border": {"color": "white", "thickness": 0.035, "gutter": 0.012, "blackout": false},
+  "buttons": {
+    "trigger": "mouse:left",
+    "b1": "mouse:right",
+    "b2": "mouse:middle",
+    "b3": "key:enter",
+    "b4": "key:esc",
+    "stick": "none"
+  },
+  "stick": {"up": "key:up", "down": "key:down", "left": "key:left", "right": "key:right", "threshold": 0.6},
+  "offscreen": {"trigger": null, "margin": 0.0, "hold_ms": 150, "pointer": "hold"},
+  "pause_combo": ["b3", "b4"]
+}

@@ -36,3 +36,10 @@ openraven/zip_report.txt
 
 # Your own settings (made from openraven/graphics.default.ini on first launch)
 openraven/graphics.ini
+
+# Polymega GC01 light gun helper: its Python environment, your calibration, saved camera pictures
+lightgun/polymega-gc01/.venv/
+lightgun/polymega-gc01/calibration*.json
+lightgun/polymega-gc01/backups/
+lightgun/polymega-gc01/captures/
+lightgun/**/__pycache__/

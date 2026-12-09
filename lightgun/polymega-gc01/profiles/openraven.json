@@ -1,0 +1,18 @@
+{
+  "name": "Open Raven",
+  "notes": "For Open Raven with its default 'Mouse aim = screen' setting (F1 > Audio & Input). Mouse buttons there: left = fire, right = reload, middle = grenade. Keys: Enter = start, 5 = coin, F1 = settings menu, arrows = menu navigation. Pulling the trigger while aiming off the screen reloads.",
+  "window": "Halo: Fireteam Raven",
+  "aspect": "full",
+  "border": {"color": "white", "thickness": 0.035, "gutter": 0.03, "blackout": false},
+  "buttons": {
+    "trigger": "mouse:left",
+    "b1": "mouse:right",
+    "b2": "mouse:middle",
+    "b3": "key:enter",
+    "b4": "key:5",
+    "stick": "key:f1"
+  },
+  "stick": {"up": "key:up", "down": "key:down", "left": "key:left", "right": "key:right", "threshold": 0.7},
+  "offscreen": {"trigger": "mouse:right", "margin": 0.0, "hold_ms": 150, "dropout_ms": 500, "edge_zone": 0.10, "pointer": "hold"},
+  "pause_combo": ["b3", "b4"]
+}
