@@ -145,6 +145,7 @@ float rio2pad_stick_speed = 0.25f;  // RIO2PAD_STICKSPEED; also changed live by 
 // window centre, movement pushes the aim). RIO2PAD_MOUSE / RIO2PAD_MOUSESENS; overlay changes them live.
 int rio2pad_mouse_mode = 1;
 float rio2pad_mouse_sens = 1.0f;
+int rio2pad_invert_y;              // bit p = player p+1 has Y inverted (sticks, relative mouse); F1 live
 static int g_mouse_owns;           // mouse moved last: it has player 1's aim
 static volatile int g_mouse_btn[3]; // left fire, middle grenade, right reload
 
@@ -527,6 +528,7 @@ static void update_aim(void)
             if (sx * sx + sy * sy < 0.3f * 0.3f) continue;
             g_mouse_owns = 0;
         }
+        if (rio2pad_invert_y & (1 << p)) sy = -sy;
         if (g_aim_mode) {                       // absolute: centre of stick = centre of screen
             g_aim[p][0] = 0.5f + 0.5f * sx;
             g_aim[p][1] = 0.5f + 0.5f * sy;
@@ -776,7 +778,7 @@ static void poll_mouse(void)
         if (have_last && (wx != mx || wy != my)) {
             g_mouse_owns = 1;
             g_aim[0][0] += (float)(wx - mx) / ww * rio2pad_mouse_sens;
-            g_aim[0][1] += (float)(wy - my) / wh * rio2pad_mouse_sens;
+            g_aim[0][1] += (float)(wy - my) / wh * rio2pad_mouse_sens * (rio2pad_invert_y & 1 ? -1 : 1);
             for (int k = 0; k < 2; k++) {
                 if (g_aim[0][k] < 0) g_aim[0][k] = 0;
                 if (g_aim[0][k] > 1) g_aim[0][k] = 1;
@@ -1171,6 +1173,11 @@ __attribute__((constructor)) static void rio2pad_init(int argc, char **argv)
         rio2pad_mouse_mode = !strcmp(m, "relative") ? 2 : (!strcmp(m, "0") || !strcmp(m, "off")) ? 0 : 1;
     }
     if (getenv("RIO2PAD_MOUSESENS")) rio2pad_mouse_sens = strtof(getenv("RIO2PAD_MOUSESENS"), NULL);
+    for (int p = 0; p < 4; p++) {
+        char n[24]; snprintf(n, sizeof n, "RIO2PAD_INVERTY_P%d", p + 1);
+        if (getenv(n) && atoi(getenv(n))) rio2pad_invert_y |= 1 << p;
+    }
+    if (rio2pad_invert_y) fprintf(stderr, "[rio2pad] invert Y mask 0x%x\n", rio2pad_invert_y);
     mprotect((void *)(IRT_GUN_CONNECTED & ~0xfffUL), 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC);
     mprotect((void *)(IRT_GUN_AIM & ~0xfffUL), 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
     if (*(unsigned char *)IRT_GUN_CONNECTED == 0xe9 && *(unsigned char *)IRT_GUN_AIM == 0x48) {

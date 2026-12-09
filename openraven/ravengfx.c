@@ -272,7 +272,18 @@ static float proj_aspect, proj_fovk = 1.0f; static int proj_on, proj_wide4, proj
 //  3 movie   - the 16:9 cutscene files are played instead (fopen below)
 //  4 mission select - the 2D layer in the middle 32:9 band
 int raven_view = 0;
-volatile int raven_shadow_seen;   // ravengltrace.c: the 8192x8192 shadow pass ran (= mission)
+volatile int raven_shadow_seen;   // (see below)
+// The shadow pass is a square viewport the size of SHADOW_SIZE / STATIC_SHADOW_SIZE. It used to be
+// matched only at 8192 (the default), so with the Deck/Low/Medium presets (2048/4096) a mission was
+// never seen: the 4-player view stayed on "menu", which halves the aim X -> shots landed left of the
+// crosshair (Discord reports, v1.1.3/v1.1.4).
+int raven_is_shadow_vp(int w, int h) {
+    if (w != h || w < 512) return 0;
+    if (w == 8192) return 1;
+    const char *a = lookup("SHADOW_SIZE"), *b = lookup("STATIC_SHADOW_SIZE");
+    return (a && atoi(a) == w) || (b && atoi(b) == w);
+}
+//   // ravengltrace.c: the 8192x8192 shadow pass ran (= mission)
 volatile int raven_movie_open;    // a .webm cutscene file is open
 __attribute__((used, visibility("hidden"))) void proj_fix(uint8_t *cam);
 void proj_fix(uint8_t *cam)

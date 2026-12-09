@@ -84,6 +84,10 @@ static item_t items[] = {
  {"Input","Stick speed","stick_speed",T_NUM,1,NULL,0.1f,4,0.05f,"0.25","Screen widths per second (cursor mode)"},
  {"Input","Mouse aim","mouse",T_CHOICE,1,"0|screen|relative",0,0,0,"screen","Player 1. screen: aim follows the pointer. relative: mouse moves the aim. Left fire, right reload, middle grenade"},
  {"Input","Gamepads start at","pad_start",T_CHOICE,0,"1|2",0,0,0,"1","1: gamepad 1 = player 1, shared with mouse + keyboard. 2: mouse + keyboard play player 1 alone, gamepad 1 = player 2, gamepad 2 = player 3. Not used in online coop"},
+ {"Input","Invert Y: player 1","invert_y_p1",T_CHOICE,1,"0|1",0,0,0,"0","1 = pushing the stick up moves the aim down (flight style). Gamepad sticks and relative mouse"},
+ {"Input","Invert Y: player 2","invert_y_p2",T_CHOICE,1,"0|1",0,0,0,"0","As player 1"},
+ {"Input","Invert Y: player 3","invert_y_p3",T_CHOICE,1,"0|1",0,0,0,"0","As player 1"},
+ {"Input","Invert Y: player 4","invert_y_p4",T_CHOICE,1,"0|1",0,0,0,"0","As player 1"},
  {"Input","Mouse sensitivity","mouse_sens",T_NUM,1,NULL,0.1f,5,0.1f,"1.0","Relative mode: 1.0 = one window width of mouse travel crosses the screen"},
  {"Overlay","Overlay size","ui_scale",T_CHOICE,1,"0.75|0.9|1.0|1.1|1.25|1.5|2.0",0,0,0,"1.0","Size of this menu. It always shrinks to fit the screen"},
  {"Cabinet","Free play","free_play",T_CHOICE,0,"0|1",0,0,0,"1",NULL},
@@ -102,6 +106,7 @@ static item_t items[] = {
  {"Status","Join over the internet","#joinat",T_INFO,0,NULL,0,0,0,"",NULL},
  {"Browser stream","Browser stream","stream",T_CHOICE,0,"0|1",0,0,0,"0","Only this PC needs the game: friends open the link below in a web browser, see and hear the game, and play as players 2-4 with their mouse, keyboard or pad. Not together with online coop Mode"},
  {"Browser stream","Stream port","stream_port",T_CHOICE,0,"27600|27601|27602|27603",0,0,0,"27600","TCP port of the stream page. Over the internet the router must pass this TCP port to this PC"},
+ {"Browser stream","Stream resolution","stream_height",T_CHOICE,0,"720|900|1080|1440|2160",0,0,0,"720","Picture size sent to friends. The width follows your screen's shape. Never above the game's own size. Higher needs more bit rate (raise Stream quality) and a faster upload"},
  {"Browser stream","Stream quality","stream_kbps",T_CHOICE,0,"3000|5000|8000|12000",0,0,0,"8000","Video bit rate in kbit/s. Lower it if friends' picture stutters (slow internet)"},
  {"Browser stream","Video encoder","stream_encoder",T_CHOICE,0,"auto|nvidia|amd|intel|software",0,0,0,"auto","auto = the graphics card's own encoder (NVIDIA, AMD or Intel), the card running the game first; if it fails the next one is tried, finally software (uses the processor)"},
  {"Browser stream","Encoder in use","#streamenc",T_INFO,0,NULL,0,0,0,"",NULL},
@@ -251,6 +256,10 @@ static void apply_live(item_t *it)
     else if (!strcmp(k, "aim")) { int *p = dlsym(RTLD_DEFAULT, "rio2pad_aim_mode"); if (p) *p = !strcmp(it->val, "abs"); }
     else if (!strcmp(k, "stick_speed")) { float *p = dlsym(RTLD_DEFAULT, "rio2pad_stick_speed"); if (p) *p = strtof(it->val, NULL); }
     else if (!strcmp(k, "mouse")) { int *p = dlsym(RTLD_DEFAULT, "rio2pad_mouse_mode"); if (p) *p = !strcmp(it->val, "relative") ? 2 : !strcmp(it->val, "0") ? 0 : 1; }
+    else if (!strncmp(k, "invert_y_p", 10) && k[10] >= '1' && k[10] <= '4') {
+        int *p = dlsym(RTLD_DEFAULT, "rio2pad_invert_y"), bit = 1 << (k[10] - '1');
+        if (p) { if (atoi(it->val)) *p |= bit; else *p &= ~bit; }
+    }
     else if (!strcmp(k, "mouse_sens")) { float *p = dlsym(RTLD_DEFAULT, "rio2pad_mouse_sens"); if (p) *p = strtof(it->val, NULL); }
     else if (!strcmp(k, "ui_scale")) { ui_user_scale = strtof(it->val, NULL); if (ui_user_scale < 0.5f) ui_user_scale = 0.5f; }
     else ravengfx_set(k, it->val);   // engine keys read every frame (bloomscale, glowscale)
@@ -401,6 +410,15 @@ static const char *shown(item_t *it, char *b)
     if (it->type == T_INFO) return info_text(it);
     if (it->type == T_TEXT) return it->val[0] ? it->val : "(select and type)";
     if (it->type == T_CHOICE && (!strcmp(it->choices, "0|1"))) return atoi(it->val) ? "On" : "Off";
+    if (!strcmp(it->key, "stream_height")) {   // as streamenc.c sizes it: game's shape, capped at its height
+        extern int ravengfx_res_w, ravengfx_res_h;
+        int sw = ravengfx_res_w, sh = ravengfx_res_h, h = atoi(it->val);
+        if (sw > 0 && sh > 0 && h > 0) {
+            int H = sh < h ? sh : h, W = (int)((long long)sw * H / sh);
+            W &= ~15; H &= ~1;
+            snprintf(b, 40, "%dx%d%s", W, H, H < h ? " (game size)" : ""); return b;
+        }
+    }
     snprintf(b, 40, "%s", it->val); return b;
 }
 static void wrapped(float x, float y, int maxw, const char *s, uint32_t c, int maxl)

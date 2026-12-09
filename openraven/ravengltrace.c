@@ -162,6 +162,7 @@ static void w_glUniform1i(GLint loc, GLint v){
 // 3 movie - overlay text drawn once like the menu.
 extern int raven_view;
 extern volatile int raven_shadow_seen;
+int raven_is_shadow_vp(int w, int h);
 extern int ravengfx_res_w, ravengfx_res_h;
 static GLint g_vp[4];
 static int g_screen_draws;               // draws to the screen this frame (reset per frame)
@@ -287,7 +288,7 @@ static void w_glClearBufferfv(GLenum bf, GLint i, const float *v){ r_glClearBuff
 static void w_glClear(GLbitfield m){ r_glClear(m); if (tracing) fprintf(stderr, "[gltrace]   clear 0x%x\n", m); }
 static void w_glViewport(GLint x, GLint y, GLsizei w, GLsizei h){
     g_vp[0] = x; g_vp[1] = y; g_vp[2] = w; g_vp[3] = h;
-    if (w == 8192 && h == 8192) raven_shadow_seen = 1;   // mission shadow map (hybrid view: mission)
+    if (raven_is_shadow_vp(w, h)) raven_shadow_seen = 1;   // mission shadow map (any SHADOW_SIZE) (hybrid view: mission)
     r_glViewport(x,y,w,h); if (tracing) fprintf(stderr, "[gltrace]   viewport %d,%d %dx%d\n", x,y,w,h); }
 static void w_glDrawBuffers(GLsizei n, const GLenum *b){
     r_glDrawBuffers(n, b);
@@ -409,7 +410,7 @@ static char *rewrite_tonemap(const char *src){
     const char *v = strstr(src, "#version");
     if (!a || !b || !v || !strstr(src, "Uncharted2Tonemap") || !strstr(src, "uExposureBias")) return NULL;
     const char *pv = ravengfx_get("HDR_PEAK"), *wv = ravengfx_get("HDR_PAPERWHITE");
-    float peak = pv && atof(pv) > 100 ? (float)atof(pv) : 1000, paper = wv && atof(wv) >= 40 ? (float)atof(wv) : 203;
+    float peak = pv && atof(pv) > 100 ? (float)atof(pv) : 1000, paper = wv && atof(wv) >= 40 ? (float)atof(wv) : 150;
     float P = peak / paper; if (P < 1) P = 1;
     const char *nl = strchr(v, '\n'); if (!nl) return NULL;
     const char *sv = ravengfx_get("HDR_HIGHLIGHTS");

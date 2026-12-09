@@ -26,6 +26,7 @@ export HALO_VOLUME="${HALO_VOLUME:-$(gfx volume 100%)}"
 [ -z "$RIO2PAD_STICKSPEED" ] && export RIO2PAD_STICKSPEED="$(gfx stick_speed 0.25)"
 [ -z "$RIO2PAD_MOUSE" ] && export RIO2PAD_MOUSE="$(gfx mouse screen)"
 [ -z "$RIO2PAD_PADSTART" ] && export RIO2PAD_PADSTART="$(gfx pad_start 1)"
+for i in 1 2 3 4; do v=RIO2PAD_INVERTY_P$i; [ -z "${!v}" ] && export $v="$(gfx invert_y_p$i 0)"; done
 [ -z "$RIO2PAD_MOUSESENS" ] && export RIO2PAD_MOUSESENS="$(gfx mouse_sens 1.0)"
 [ -z "$RIO2PAD_FREEPLAY" ] && [ "$(gfx free_play 1)" = 0 ] && export RIO2PAD_FREEPLAY=0
 [ -z "$RIO2PAD_SKIPBOOT" ] && export RIO2PAD_SKIPBOOT="$(gfx skip_boot 1)"
@@ -50,6 +51,7 @@ fi
 # Browser stream (F1 Coop tab): friends watch and play in a web browser.
 [ -z "$RAVEN_STREAM" ] && export RAVEN_STREAM="$(gfx stream 0)"
 [ -z "$RAVEN_STREAM_PORT" ] && export RAVEN_STREAM_PORT="$(gfx stream_port 27600)"
+[ -z "$RAVEN_STREAM_HEIGHT" ] && export RAVEN_STREAM_HEIGHT="$(gfx stream_height 720)"
 [ -z "$RAVEN_STREAM_KBPS" ] && export RAVEN_STREAM_KBPS="$(gfx stream_kbps 8000)"
 [ -z "$RAVEN_STREAM_ENCODER" ] && export RAVEN_STREAM_ENCODER="$(gfx stream_encoder auto)"
 for v in RAVENGFX_UISCRIPT RAVENGFX_UIKEY RAVENGFX_NOUI; do

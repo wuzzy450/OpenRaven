@@ -96,13 +96,13 @@ static struct {
 static int st;              // 0 = not started, 1 = running, -1 = off (blit + the game's swap)
 static int W, H;            // swapchain / buffer size
 static GLuint prog, vao, pqtex, fb_src, fb_dst, srct, glbuf, glmem, glsem;
-static float paper = 203, peak = 1000;
+static float paper = 150, peak = 1000;
 static int vsync = 1;
 
 static void off(const char *why) { fprintf(stderr, "[hdr] HDR10 output off: %s. The game shows in SDR.\n", why); st = -1; }
 
 static void read_settings(void) {
-    const char *v = ravengfx_get("HDR_PAPERWHITE"); paper = v && atof(v) >= 40 ? (float)atof(v) : 203;
+    const char *v = ravengfx_get("HDR_PAPERWHITE"); paper = v && atof(v) >= 40 ? (float)atof(v) : 150;
     v = ravengfx_get("HDR_PEAK"); peak = v && atof(v) > 100 ? (float)atof(v) : 1000;
     v = ravengfx_get("VSYNC"); vsync = !v || strcmp(v, "0") != 0;
 }
