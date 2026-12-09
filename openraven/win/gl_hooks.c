@@ -471,7 +471,7 @@ static SV void h_glViewport(GLint x, GLint y, GLsizei w, GLsizei h) {
     REAL(glViewport, t_viewport);
     if (vp_on) { vp_flush(); raven_log("[vptrace] viewport %d %d %d %d (fbo %u, program %u)\n", x, y, w, h, cur_fbo, cur_prog); }
     g_vp[0] = x; g_vp[1] = y; g_vp[2] = w; g_vp[3] = h;
-    if (w == 8192 && h == 8192) raven_shadow_seen = 1;   // mission shadow map
+    { extern int raven_is_shadow_vp(int, int); if (raven_is_shadow_vp(w, h)) raven_shadow_seen = 1; }   // mission shadow map
     r_glViewport(x, y, w, h);
 }
 static SV void h_glScissor(GLint x, GLint y, GLsizei w, GLsizei h) {
@@ -523,7 +523,7 @@ static char *rewrite_tonemap(const char *src) {
     const char *v = strstr(src, "#version");
     if (!a || !b || !v || !strstr(src, "Uncharted2Tonemap") || !strstr(src, "uExposureBias")) return NULL;
     const char *pv = ravengfx_get("HDR_PEAK"), *wv = ravengfx_get("HDR_PAPERWHITE");
-    float peak = pv && atof(pv) > 100 ? (float)atof(pv) : 1000, paper = wv && atof(wv) >= 40 ? (float)atof(wv) : 203;
+    float peak = pv && atof(pv) > 100 ? (float)atof(pv) : 1000, paper = wv && atof(wv) >= 40 ? (float)atof(wv) : 150;
     float P = peak / paper; if (P < 1) P = 1;
     const char *nl = strchr(v, '\n'); if (!nl) return NULL;
     const char *sv = ravengfx_get("HDR_HIGHLIGHTS");   // 0 = SDR look, 0.5 = the filmic curve's own range

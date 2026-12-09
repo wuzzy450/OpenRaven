@@ -75,6 +75,7 @@ float rio2pad_stick_speed = 0.25f;
 // 2 relative (mouse moves the aim, cursor kept in the window centre). Sens only for relative.
 int rio2pad_mouse_mode = 1;
 float rio2pad_mouse_sens = 1.0f;
+int rio2pad_invert_y;              // bit p = player p+1 has Y inverted (sticks, relative mouse)
 static int g_mouse_owns;          // 1 = mouse moved last, so it drives P1's aim
 static int g_mouse_btn[3];        // left fire, right reload, middle grenade
 
@@ -652,6 +653,7 @@ static void poll_mouse(void)
             g_mouse_owns = 1;
             for (int k = 0; k < 2; k++) {
                 float d = k ? (float)(p.y - mid.y) / rc.bottom : (float)(p.x - mid.x) / rc.right;
+                if (k && (rio2pad_invert_y & 1)) d = -d;
                 g_aim[0][k] += d * rio2pad_mouse_sens;
                 if (g_aim[0][k] < 0) g_aim[0][k] = 0;
                 if (g_aim[0][k] > 1) g_aim[0][k] = 1;
@@ -796,6 +798,7 @@ static void update_aim(void)
             if (sx * sx + sy * sy < 0.3f * 0.3f) continue;
             g_mouse_owns = 0;
         }
+        if (rio2pad_invert_y & (1 << p)) sy = -sy;
         if (rio2pad_aim_mode) {
             g_aim[p][0] = 0.5f + 0.5f * sx;
             g_aim[p][1] = 0.5f + 0.5f * sy;
@@ -1076,6 +1079,11 @@ void rio2pad_install(void)
     rio2pad_aim_mode = am && !strcmp(am, "abs");
     const char *mm = raven_env("RIO2PAD_MOUSE");
     if (mm) rio2pad_mouse_mode = !strcmp(mm, "relative") ? 2 : (!strcmp(mm, "0") || !strcmp(mm, "off")) ? 0 : 1;
+    for (int p = 0; p < 4; p++) {
+        char n[24]; snprintf(n, sizeof n, "RIO2PAD_INVERTY_P%d", p + 1);
+        if (raven_env(n) && atoi(raven_env(n))) rio2pad_invert_y |= 1 << p;
+    }
+    if (rio2pad_invert_y) raven_log("[rio2pad] invert Y mask 0x%x\n", rio2pad_invert_y);
     const char *ms = raven_env("RIO2PAD_MOUSESENS");
     if (ms) rio2pad_mouse_sens = strtof(ms, NULL);
     raven_log("[rio2pad] mouse %s, sensitivity %.2f\n", rio2pad_mouse_mode == 2 ? "relative" : rio2pad_mouse_mode ? "screen" : "off", rio2pad_mouse_sens);

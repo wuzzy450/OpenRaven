@@ -37,7 +37,7 @@ static ID3D11Texture2D *dtex; static HANDLE hdev, hobj;
 static GLuint gtex, srct, fb_src, fb_dst, prog, vao;
 static int W, H, cs_hdr = -1;
 static float out_peak = 1000;  // display peak from DXGI (nits)
-static int on, vsync = 1; static float paper = 203, peak = 0;
+static int on, vsync = 1; static float paper = 150, peak = 0;
 
 #define GLF(ret, n, args) static ret (APIENTRY *n) args;
 GLF(void, gGenFramebuffers, (GLsizei, GLuint *)) GLF(void, gBindFramebuffer, (GLenum, GLuint))
@@ -79,7 +79,7 @@ static void read_settings(void) {
     const char *e = raven_env("RAVEN_HDR"), *v;
     if (!e) e = ravengfx_get("HDR");
     on = e && atoi(e) > 0;
-    v = ravengfx_get("HDR_PAPERWHITE"); paper = v && atof(v) >= 40 ? (float)atof(v) : 203;
+    v = ravengfx_get("HDR_PAPERWHITE"); paper = v && atof(v) >= 40 ? (float)atof(v) : 150;
     v = ravengfx_get("HDR_PEAK"); peak = v ? (float)atof(v) : 0;
     v = ravengfx_get("VSYNC"); vsync = !v || strcmp(v, "0") != 0;
 }

@@ -179,6 +179,17 @@ static int proj_on, proj_wide4;
 // Mission = the game drew its shadow map this frame (8192x8192 pass; menus/movies have none).
 int raven_view = 0;
 volatile int raven_shadow_seen;   // gl_hooks.c
+static const char *lookup(const char *key);
+// The shadow pass is a square viewport the size of SHADOW_SIZE / STATIC_SHADOW_SIZE. It used to be
+// matched only at 8192 (the default), so with the Deck/Low/Medium presets (2048/4096) a mission was
+// never seen: the 4-player view stayed on "menu", which halves the aim X -> shots landed left of the
+// crosshair (Discord reports, v1.1.3/v1.1.4).
+int raven_is_shadow_vp(int w, int h) {
+    if (w != h || w < 512) return 0;
+    if (w == 8192) return 1;
+    const char *a = lookup("SHADOW_SIZE"), *b = lookup("STATIC_SHADOW_SIZE");
+    return (a && atoi(a) == w) || (b && atoi(b) == w);
+}
 static int proj_hybrid;
 SV void proj_fix(uint8_t *cam) {
     float *p00 = (float *)(cam + 0x170), *p11 = (float *)(cam + 0x184);
@@ -581,6 +592,8 @@ void ravengfx_install(void) {
     static const char *map[][2] = {{"skip_boot", "RIO2PAD_SKIPBOOT"}, {"free_play", "RIO2PAD_FREEPLAY"},
                                    {"stick_speed", "RIO2PAD_STICKSPEED"}, {"aim", "RIO2PAD_AIM"},
                                    {"mouse", "RIO2PAD_MOUSE"}, {"mouse_sens", "RIO2PAD_MOUSESENS"}, {"pad_start", "RIO2PAD_PADSTART"},
+                                   {"invert_y_p1", "RIO2PAD_INVERTY_P1"}, {"invert_y_p2", "RIO2PAD_INVERTY_P2"},
+                                   {"invert_y_p3", "RIO2PAD_INVERTY_P3"}, {"invert_y_p4", "RIO2PAD_INVERTY_P4"},
                                    {"players", "RIO2PAD_PLAYERS"}, {"wide4", "RAVEN_WIDE4"}};
     for (unsigned i = 0; i < sizeof map / sizeof *map; i++) {
         const char *v = lookup(map[i][0]);
@@ -591,7 +604,7 @@ void ravengfx_install(void) {
     if (!raven_env("RAVEN_WIDE4")) SetEnvironmentVariableA("RAVEN_WIDE4", "hybrid");
     // Coop tab (F1): coop = off|host|join, coop_address = host to join. Env vars (coop_*.bat) win.
     // Browser stream (F1 Coop tab): works without the coop Mode, so mapped on its own.
-    static const char *smap[][2] = {{"stream", "RAVEN_STREAM"}, {"stream_port", "RAVEN_STREAM_PORT"}, {"stream_kbps", "RAVEN_STREAM_KBPS"}, {"stream_encoder", "RAVEN_STREAM_ENCODER"}};
+    static const char *smap[][2] = {{"stream", "RAVEN_STREAM"}, {"stream_port", "RAVEN_STREAM_PORT"}, {"stream_kbps", "RAVEN_STREAM_KBPS"}, {"stream_height", "RAVEN_STREAM_HEIGHT"}, {"stream_encoder", "RAVEN_STREAM_ENCODER"}};
     for (unsigned i = 0; i < sizeof smap / sizeof *smap; i++) { const char *x = lookup(smap[i][0]); if (x && !raven_env(smap[i][1])) SetEnvironmentVariableA(smap[i][1], x); }
     static const char *cmap[][2] = {{"coop_players", "RAVEN_COOP_PLAYERS"}, {"coop_port", "RAVEN_COOP_PORT"},
                                     {"coop_delay", "RAVEN_COOP_DELAY"}, {"coop_upnp", "RAVEN_COOP_UPNP"}};
